@@ -1,1 +1,1 @@
-# AI-case-generator
+# Evaluation-case-generator
