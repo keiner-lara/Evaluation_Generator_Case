@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel.ext.asyncio.session import AsyncSession
-from app.models import EvaluationCase, PromptRequest
+from app.models import EvaluationCase
+from app.schemas import CaseGenerationRequest
 from app.services import generate_case_content, save_case
 from app.database import get_session
 
@@ -8,12 +9,12 @@ router = APIRouter()
 
 @router.post("/generate-case", response_model=EvaluationCase)
 async def generate_evaluation_case(
-    request: PromptRequest,
+    request: CaseGenerationRequest,
     session: AsyncSession = Depends(get_session)
 ):
     """
     Generate a new evaluation case based on a topic and difficulty.
-    This endpoint calls ChatGPT (simulated) and saves the result to Supabase.
+    This endpoint calls ChatGPT via API and saves the result to the database.
     """
     try:
         # 1. Generate content
