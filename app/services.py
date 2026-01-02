@@ -1,7 +1,7 @@
 import openai
 from sqlmodel.ext.asyncio.session import AsyncSession
 from app.models import EvaluationCase
-from app.schemas import CaseGenerationRequest
+from app.schemas import CaseGenerationRequest, GeneratedCase
 from app.config import settings
 from app.prompts import SYSTEM_PROMPT
 import json
@@ -40,11 +40,15 @@ async def generate_case_content(request: CaseGenerationRequest) -> dict:
             
         parsed_content = json.loads(content)
         
-        # Ensure the response has the expected structure (basic check)
-        # In a real scenario, we might want to validate against GeneratedCase schema here too,
-        # but relying on type: json_object and prompt strong instructions for now.
-        
-        return parsed_content
+        # Validate against the Pydantic schema
+        validated_case = GeneratedCase.model_validate(parsed_content)
+
+        # Map to EvaluationCase structure
+        return {
+            "title": validated_case.title,
+            "description": validated_case.context.project_description,
+            "content": validated_case.model_dump()
+        }
 
     except Exception as e:
         print(f"OpenAI API Error: {e}")

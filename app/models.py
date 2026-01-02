@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 class EvaluationCaseBase(SQLModel):
     title: str = Field(index=True)
     description: Optional[str] = None
-    difficulty: str
     content: Dict[str, Any] = Field(default_factory=dict, sa_type=JSON)
 
 class EvaluationCase(EvaluationCaseBase, table=True):
