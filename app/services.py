@@ -1,19 +1,29 @@
+import json
+import logging
+from pydantic import ValidationError
 import openai
 from sqlmodel.ext.asyncio.session import AsyncSession
-from app.models import EvaluationCase
-from app.schemas import CaseGenerationRequest, GeneratedCase
-from app.config import settings
-from app.prompts import SYSTEM_PROMPT
-import json
 
-# Configure OpenAI
-# In v1 it's generic client, we will initialize in the function or globally.
+from app.config import settings
+from app.exceptions import LLMGenerationError, LLMValidationError
+from app.models import EvaluationCase
+from app.prompts import SYSTEM_PROMPT
+from app.schemas import CaseGenerationRequest, GeneratedCase
+
+# Configure Logger
+logger = logging.getLogger(__name__)
 
 async def generate_case_content(request: CaseGenerationRequest) -> dict:
     """
     Generate the evaluation case content using OpenAI API.
+    Raises:
+        LLMGenerationError: If OpenAI API fails.
+        LLMValidationError: If the output cannot be parsed/validated.
     """
-    client = openai.AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
+    client = openai.AsyncOpenAI(
+        api_key=settings.OPENAI_API_KEY,
+        timeout=settings.OPENAI_TIMEOUT
+    )
     
     # Format system prompt with request parameters
     formatted_system_prompt = SYSTEM_PROMPT.format(
@@ -25,8 +35,9 @@ async def generate_case_content(request: CaseGenerationRequest) -> dict:
     user_prompt = f"Tema sugerido: {request.topic}" if request.topic else "Tema: Genera un escenario profesional aleatorio y desafiante."
 
     try:
+        logger.info(f"Generating case for skills: {request.evaluation_skills}")
         response = await client.chat.completions.create(
-            model="gpt-4o",
+            model=settings.OPENAI_MODEL,
             messages=[
                 {"role": "system", "content": formatted_system_prompt},
                 {"role": "user", "content": user_prompt}
@@ -36,12 +47,16 @@ async def generate_case_content(request: CaseGenerationRequest) -> dict:
         
         content = response.choices[0].message.content
         if not content:
-            raise ValueError("Empty response from OpenAI")
+            logger.error("Received empty response from OpenAI")
+            raise LLMGenerationError("Received empty response from LLM provider.")
             
-        parsed_content = json.loads(content)
-        
-        # Validate against the Pydantic schema
-        validated_case = GeneratedCase.model_validate(parsed_content)
+        try:
+            parsed_content = json.loads(content)
+            # Validate against the Pydantic schema
+            validated_case = GeneratedCase.model_validate(parsed_content)
+        except (json.JSONDecodeError, ValidationError) as ve:
+            logger.error(f"Failed to parse LLM output: {ve}", exc_info=True)
+            raise LLMValidationError(f"LLM output did not match expected schema: {ve}")
 
         # Map to EvaluationCase structure
         return {
@@ -50,10 +65,14 @@ async def generate_case_content(request: CaseGenerationRequest) -> dict:
             "content": validated_case.model_dump()
         }
 
+    except openai.APIError as e:
+        logger.error(f"OpenAI API Error: {e}", exc_info=True)
+        raise LLMGenerationError(f"LLM Provider Error: {e}")
+    except (LLMGenerationError, LLMValidationError):
+        raise
     except Exception as e:
-        print(f"OpenAI API Error: {e}")
-        # Fallback or re-raise. For now, re-raising to be handled by router.
-        raise e
+        logger.error(f"Unexpected error in generation service: {e}", exc_info=True)
+        raise LLMGenerationError(f"Unexpected error during case generation: {e}")
 
 async def save_case(session: AsyncSession, case_data: dict) -> EvaluationCase:
     """

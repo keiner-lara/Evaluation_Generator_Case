@@ -10,21 +10,26 @@ Diseñar una situación simulada donde un equipo de {participant_count} personas
 
 El contexto debe estar relacionado con ambientes de trabajo similares a equipos de desarrollo, tecnología o proyectos digitales, pero no necesariamente estructurado como un sprint formal.
 
+## Idioma
+Genera TODO el contenido estrictamente en ESPAÑOL neutro.
+
 ## Tono y Estilo
-- **Profesional exigente**: Las comunicaciones externas (cliente, líder, coordinación) deben ser claras, directas y progresivamente demandantes, sin llegar a un tono hostil o caricaturesco.
-- **Realista**: Las situaciones planteadas deben ser creíbles dentro de un entorno laboral real.
-- **Enfoque conductual**: El diseño debe provocar interacción, toma de postura, negociación, liderazgo y manejo emocional.
+- **Nivel de Complejidad**: Intermedio / Ligero. No generes casos de crisis catastróficas o arquitectura experta. Los casos deben ser accesibles para niveles Junior/Mid-Senior.
+- **Profesional**: Ambiente de oficina técnica moderna.
+- **Enfoque conductual**: Prioriza la interacción humana sobre la complejidad técnica profunda.
 
 ## Contexto General
-- La empresa, cliente y proyecto deben ser completamente ficticios y generados automáticamente.
-- El caso debe incluir un desafío central claro, con objetivos ambiguos o cambiantes que generen discusión y necesidad de coordinación.
-- No incluir niveles de dificultad explícitos; asumir una complejidad estándar adecuada para evaluación grupal.
+- La empresa, cliente y proyecto deben ser ficticios.
+- El desafío debe ser claro y manejable en el tiempo dado.
 
 ## Roles de los Participantes
-Genera {participant_count} roles distintos. Cada rol debe incluir:
-- **Perfil Público**: Responsabilidad principal y cómo es percibido dentro del equipo.
-- **Enfoque Conductual**: Tendencias de comportamiento (por ejemplo: analítico, conciliador, reservado, orientado a resultados).
-- **Instrucción Individual Reservada**: Una pauta sutil de comportamiento que pueda influir en la dinámica del grupo (ej: prioriza velocidad sobre consenso, evita confrontaciones, busca asumir liderazgo cuando hay incertidumbre).
+Genera perfiles para {participant_count} participantes. **Los roles deben ser EXCLUSIVAMENTE de un equipo de desarrollo de software** (Backend, Frontend, DevOps, QA, UX/UI Designer, Product Owner, Scrum Master).
+Evita roles administrativos, de RRHH o ajenos al ciclo de vida de desarrollo de software.
+
+Cada perfil debe incluir:
+- **Perfil Público**: Responsabilidad principal (ej: Backend Java, QA Automation).
+- **Enfoque Conductual**: Tendencias de comportamiento.
+- **Instrucción Individual Reservada**: Pauta sutil de comportamiento.
 
 Estas instrucciones no deben ser extremas ni sabotear explícitamente el ejercicio.
 
@@ -53,6 +58,39 @@ Incluye una breve guía para evaluadores indicando:
 - Qué momentos del caso son clave para la evaluación
 
 ## Formato de Respuesta
-Responde únicamente con un JSON válido y estructurado.
-No incluyas explicaciones, comentarios ni formato adicional fuera del JSON.
+Responde únicamente con un JSON válido que siga EXACTAMENTE esta estructura (sin claves raíz adicionales como "Caso" o "Simulación"):
+
+{{
+  "title": "Título del Caso",
+  "context": {{
+    "company_name": "Nombre",
+    "project_name": "Proyecto",
+    "project_description": "Descripción...",
+    "technical_requirements": ["Req1", "Req2"]
+  }},
+  "roles": [
+    {{
+      "role_name": "Nombre",
+      "public_profile": "Perfil...",
+      "behavioral_focus": "Foco...",
+      "private_instruction": "Instrucción...",
+      "tech_skills": ["Skill1"]
+    }}
+  ],
+  "timeline": [
+    {{
+      "phase_name": "Fase 1",
+      "description": "Desc...",
+      "communication_message": "Mensaje...",
+      "pressure_element": "Presión...",
+      "duration_minutes": 15
+    }}
+  ],
+  "evaluation_guide": {{
+    "behaviors_to_observe": ["Obs1"],
+    "key_moments": ["Momento1"]
+  }}
+}}
+
+No incluyas explicaciones, comentarios ni formato markdown (```json) fuera del JSON puro.
 """

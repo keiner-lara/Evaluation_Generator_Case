@@ -37,7 +37,18 @@ class GeneratedCase(BaseModel):
 # Structures for Prompt Input (LLM Input)
 
 class CaseGenerationRequest(BaseModel):
-    topic: Optional[str] = Field(None, description="Tema sugerido (opcional).")
-    evaluation_skills: List[str] = Field(..., description="Lista de habilidades a evaluar (ej: Liderazgo, Comunicación).")
-    participant_count: int = Field(6, description="Número de roles a generar.")
-    session_duration_minutes: int = Field(60, description="Duración total de la simulación en minutos.")
+    topic: Optional[str] = Field(None, description="Tema sugerido (opcional).", max_length=100)
+    evaluation_skills: List[str] = Field(..., description="Lista de habilidades a evaluar.", min_length=1, max_length=10)
+    participant_count: int = Field(6, description="Número de participantes.", ge=1, le=10)
+    session_duration_minutes: int = Field(60, description="Duración total de la simulación en minutos.", ge=15, le=180)
+
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "topic": "Gestión de Crisis en Servidores de Alta Disponibilidad",
+                "evaluation_skills": ["Liderazgo Técnico", "Comunicación Asertiva", "Gestión del Estrés"],
+                "participant_count": 5,
+                "session_duration_minutes": 45
+            }
+        }
+    }
