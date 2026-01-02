@@ -16,7 +16,3 @@ class EvaluationCase(EvaluationCaseBase, table=True):
 
 class EvaluationCaseCreate(EvaluationCaseBase):
     pass
-
-class PromptRequest(SQLModel):
-    topic: str
-    difficulty: str = "Medium"

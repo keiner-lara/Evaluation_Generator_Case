@@ -29,7 +29,6 @@ class EvaluationGuide(BaseModel):
 
 class GeneratedCase(BaseModel):
     title: str = Field(description="Título del caso.")
-    # difficulty eliminada a petición del usuario
     context: CaseContext
     roles: List[RoleProfile]
     timeline: List[CaseIntervention] = Field(description="Secuencia de intervenciones o momentos clave.")
