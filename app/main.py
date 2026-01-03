@@ -1,15 +1,27 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from app.routers import router
 from app.database import engine
 from sqlmodel import SQLModel
 
+import logging
+
+# Configure Global Logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
+logger = logging.getLogger(__name__)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Create tables on startup (simplest way for Sprint 1)
     # In production, use Alembic migrations.
+    logger.info("Starting up: Creating database tables...")
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all)
+    logger.info("Database tables verified.")
     yield
 
 app = FastAPI(
@@ -18,12 +30,13 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+# Configure CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Allows all origins
+    allow_credentials=True,
+    allow_methods=["*"],  # Allows all methods
+    allow_headers=["*"],  # Allows all headers
+)
+
 app.include_router(router, prefix="/api/v1", tags=["Evaluation Cases"])
-
-@app.get("/")
-async def root():
-    return {"message": "Evaluation Case Generation Microservice active"}
-
-@app.get("/health")
-async def health():
-    return {"status": "ok"}

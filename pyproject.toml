@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Microservice for automated generation of simulated evaluation cases using ChatGPT API"
 readme = "README.md"
 packages = [{include = "app"}]
+package-mode = false
 
 [tool.poetry.dependencies]
 python = "^3.11"
@@ -18,6 +19,9 @@ python-multipart = "^0.0.9"
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0.0"
 ruff = "^0.1.0"
+httpx = "^0.28.1"
+pytest-asyncio = "^1.3.0"
+pytest-cov = "^7.0.0"
 
 [build-system]
 requires = ["poetry-core"]
