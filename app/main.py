@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from contextlib import asynccontextmanager
 from app.routers import router
 from app.database import engine
@@ -40,3 +41,7 @@ app.add_middleware(
 )
 
 app.include_router(router, prefix="/api/v1", tags=["Evaluation Cases"])
+
+@app.get("/", include_in_schema=False)
+async def root():
+    return RedirectResponse(url="/docs")
