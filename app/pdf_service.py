@@ -2,12 +2,38 @@ from fpdf import FPDF
 import io
 from typing import Dict, Any
 
+def sanitize_text(text: str) -> str:
+    """
+    Sanitize text to ensure it is Latin-1 compatible for FPDF.
+    Replaces common incompatible characters.
+    """
+    if not text:
+        return ""
+    
+    # Replacements for common "smart" characters and bullets
+    replacements = {
+        "\u2022": "-",      # Bullet
+        "\u2013": "-",      # En dash
+        "\u2014": "--",     # Em dash
+        "\u2018": "'",      # Left single quote
+        "\u2019": "'",      # Right single quote
+        "\u201c": '"',      # Left double quote
+        "\u201d": '"',      # Right double quote
+        "…": "..."          # Ellipsis
+    }
+    
+    for char, replacement in replacements.items():
+        text = text.replace(char, replacement)
+        
+    # Final safety net: ensure latin-1 compatible
+    return text.encode('latin-1', 'replace').decode('latin-1')
+
 class EvaluationPDF(FPDF):
     def header(self):
         self.set_font('helvetica', 'B', 15)
-        self.cell(0, 10, 'Simulación de Caso de Evaluación', align='C', new_x="LMARGIN", new_y="NEXT")
+        self.cell(0, 10, sanitize_text('Simulación de Caso de Evaluación'), align='C', new_x="LMARGIN", new_y="NEXT")
         self.set_font('helvetica', 'I', 10)
-        self.cell(0, 10, 'Generado por IA - Confidencial', align='C', new_x="LMARGIN", new_y="NEXT")
+        self.cell(0, 10, sanitize_text('Generado por IA - Confidencial'), align='C', new_x="LMARGIN", new_y="NEXT")
         self.ln(10)
 
     def footer(self):
@@ -18,19 +44,19 @@ class EvaluationPDF(FPDF):
     def chapter_title(self, label):
         self.set_font('helvetica', 'B', 12)
         self.set_fill_color(200, 220, 255)
-        self.cell(0, 6, label, new_x="LMARGIN", new_y="NEXT", fill=True)
+        self.cell(0, 6, sanitize_text(label), new_x="LMARGIN", new_y="NEXT", fill=True)
         self.ln(4)
 
     def chapter_body(self, text):
         self.set_font('helvetica', '', 11)
-        self.multi_cell(0, 5, text)
+        self.multi_cell(0, 5, sanitize_text(text))
         self.ln()
 
     def add_section_kv(self, key, value):
         self.set_font('helvetica', 'B', 11)
-        self.cell(40, 6, key)
+        self.cell(40, 6, sanitize_text(key))
         self.set_font('helvetica', '', 11)
-        self.multi_cell(0, 6, str(value))
+        self.multi_cell(0, 6, sanitize_text(str(value)))
         self.ln(2)
 
 def generate_case_pdf(case_data: Dict[str, Any]) -> bytes:
@@ -47,7 +73,7 @@ def generate_case_pdf(case_data: Dict[str, Any]) -> bytes:
     
     # 1. Main Info
     pdf.set_font('helvetica', 'B', 16)
-    pdf.multi_cell(0, 10, title, align='C')
+    pdf.multi_cell(0, 10, sanitize_text(title), align='C')
     pdf.ln(10)
 
     pdf.chapter_title("Contexto y Descripción")
@@ -65,10 +91,10 @@ def generate_case_pdf(case_data: Dict[str, Any]) -> bytes:
     for role in roles:
         role_name = role.get("role_name", "Rol")
         pdf.set_font('helvetica', 'B', 11)
-        pdf.cell(0, 6, f"• {role_name}", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 6, sanitize_text(f"- {role_name}"), new_x="LMARGIN", new_y="NEXT")
         
         pdf.set_font('helvetica', 'I', 10)
-        pdf.multi_cell(0, 5, f"   Perfil: {role.get('public_profile', '')}")
+        pdf.multi_cell(0, 5, sanitize_text(f"   Perfil: {role.get('public_profile', '')}"))
         pdf.ln(2)
 
     pdf.ln(5)
@@ -82,9 +108,10 @@ def generate_case_pdf(case_data: Dict[str, Any]) -> bytes:
         duration = event.get("duration_minutes", "")
         
         pdf.set_font('helvetica', 'B', 11)
-        pdf.cell(0, 6, f"{phase} ({duration} min)" if duration else phase, new_x="LMARGIN", new_y="NEXT")
+        header_text = f"{phase} ({duration} min)" if duration else phase
+        pdf.cell(0, 6, sanitize_text(header_text), new_x="LMARGIN", new_y="NEXT")
         pdf.set_font('helvetica', '', 10)
-        pdf.multi_cell(0, 5, desc)
+        pdf.multi_cell(0, 5, sanitize_text(desc))
         pdf.ln(3)
 
     # 4. Evaluation Guide
@@ -92,19 +119,19 @@ def generate_case_pdf(case_data: Dict[str, Any]) -> bytes:
     guide = content.get("evaluation_guide", {})
     
     pdf.set_font('helvetica', 'B', 11)
-    pdf.cell(0, 6, "Comportamientos Clave a Observar:", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, sanitize_text("Comportamientos Clave a Observar:"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font('helvetica', '', 10)
+    
     for behavior in guide.get("behaviors_to_observe", []):
-        pdf.cell(5) # Indent
-        pdf.multi_cell(0, 5, f"- {behavior}")
+        pdf.multi_cell(0, 5, sanitize_text(f"- {behavior}"))
     
     pdf.ln(3)
     pdf.set_font('helvetica', 'B', 11)
-    pdf.cell(0, 6, "Momentos Críticos:", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, sanitize_text("Momentos Críticos:"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font('helvetica', '', 10)
+    
     for moment in guide.get("key_moments", []):
-        pdf.cell(5) # Indent
-        pdf.multi_cell(0, 5, f"- {moment}")
+        pdf.multi_cell(0, 5, sanitize_text(f"- {moment}"))
 
     # Output to buffer
     pdf_buffer = io.BytesIO()
