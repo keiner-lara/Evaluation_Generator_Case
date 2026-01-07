@@ -69,10 +69,10 @@ class CaseGenerationRequest(BaseModel):
     model_config = {
         "json_schema_extra": {
             "example": {
-                "topic": "Gestión de Crisis",
-                "evaluation_skills": ["Liderazgo", "Comunicación asertiva"],
+                "topic": "Inicio de un proyecto de software con un equipo recién conformado y plazos exigentes",
+                "evaluation_skills": ["Rol e identidad", "Liderazgo", "Participación - Comunicación", "Agilidad y gestión del tiempo", "Flexibilidad y adaptabilidad"],
                 "participant_count": 5,
-                "session_duration_minutes": 45
+                "session_duration_minutes": 30
             }
         }
     }

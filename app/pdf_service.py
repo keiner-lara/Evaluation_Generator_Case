@@ -40,7 +40,9 @@ class EvaluationPDF(FPDF):
 
     def add_section_kv(self, key, value):
         self.set_font('helvetica', 'B', 11)
-        self.cell(40, 6, sanitize_text(key))
+        # Dynamic width: text width + 2mm padding. This fixes the gap issue.
+        w = self.get_string_width(sanitize_text(key)) + 2
+        self.cell(w, 6, sanitize_text(key))
         self.set_font('helvetica', '', 11)
         self.multi_cell(0, 6, sanitize_text(str(value)))
         self.ln(2)
@@ -214,7 +216,7 @@ def generate_case_pdf(case_data: Dict[str, Any]) -> bytes:
     pdf.ln(5)
 
     # --- TIMELINE ---
-    pdf.chapter_title("Intervenciones")
+    pdf.chapter_title("Intervenciones / Fases")
     timeline = content.get("timeline", [])
     for event in timeline:
         phase = event.get("phase_name", "Fase")

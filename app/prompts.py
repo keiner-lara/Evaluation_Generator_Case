@@ -49,6 +49,7 @@ Divide el tiempo en fases lógicas (Entendimiento -> Propuesta -> Ejecución).
 **Mensajes (Communication Message)**:
 - Tono: Formal y orientado a la entrega. Un poco estricto ("Necesito esto para la reunión de las 16:00").
 - **Requisito Clave**: Cada mensaje debe pedir un **ENTREGABLE TANGIBLE** (ej: "un diagrama", "una lista priorizada", "un plan de acción", "una estimación"). No dejes la instrucción abierta.
+- **Estilo**: Redacta los mensajes como si fueran **CORREOS ELECTRÓNICOS** o mensajes de chat corporativo reales, con un saludo breve y contexto. Que no se sienta robótico, sino situado en la ficción del caso. (3-4 líneas máx).
 
 ---
 
@@ -68,7 +69,7 @@ Responde EXCLUSIVAMENTE con este JSON válido:
   "context": {
     "company_name": "Nombre",
     "project_name": "Proyecto",
-    "project_description": "Contexto del proyecto formativo.",
+    "project_description": "Contexto del proyecto formativo (2-3 frases detalladas para dar más inmersión).",
     "technical_requirements": ["Req 1", "Req 2"]
   },
   "roles": [
