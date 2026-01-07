@@ -3,36 +3,23 @@ import io
 from typing import Dict, Any
 
 def sanitize_text(text: str) -> str:
-    """
-    Sanitize text to ensure it is Latin-1 compatible for FPDF.
-    Replaces common incompatible characters.
-    """
     if not text:
         return ""
-    
-    # Replacements for common "smart" characters and bullets
     replacements = {
-        "\u2022": "-",      # Bullet
-        "\u2013": "-",      # En dash
-        "\u2014": "--",     # Em dash
-        "\u2018": "'",      # Left single quote
-        "\u2019": "'",      # Right single quote
-        "\u201c": '"',      # Left double quote
-        "\u201d": '"',      # Right double quote
-        "…": "..."          # Ellipsis
+        "\u2022": "-", "\u2013": "-", "\u2014": "--",
+        "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "…": "..."
     }
-    
     for char, replacement in replacements.items():
         text = text.replace(char, replacement)
-        
-    # Final safety net: ensure latin-1 compatible
     return text.encode('latin-1', 'replace').decode('latin-1')
 
 class EvaluationPDF(FPDF):
     def header(self):
-        self.set_font('helvetica', 'B', 15)
-        self.cell(0, 10, sanitize_text('Simulación de Caso de Evaluación'), align='C', new_x="LMARGIN", new_y="NEXT")
-        self.ln(10)
+        # Header only on the first page
+        if self.page_no() == 1:
+            self.set_font('helvetica', 'B', 14)
+            self.cell(0, 10, sanitize_text('Simulación de Caso de Evaluación'), align='L', new_x="LMARGIN", new_y="NEXT")
+            self.ln(2)
 
     def footer(self):
         self.set_y(-15)
@@ -41,8 +28,9 @@ class EvaluationPDF(FPDF):
 
     def chapter_title(self, label):
         self.set_font('helvetica', 'B', 12)
-        self.set_fill_color(200, 220, 255)
-        self.cell(0, 6, sanitize_text(label), new_x="LMARGIN", new_y="NEXT", fill=True)
+        self.set_fill_color(220, 230, 240) 
+        # Left aligned, no numbering
+        self.cell(0, 8, sanitize_text(label), new_x="LMARGIN", new_y="NEXT", fill=True)
         self.ln(4)
 
     def chapter_body(self, text):
@@ -58,75 +46,158 @@ class EvaluationPDF(FPDF):
         self.ln(2)
 
 def generate_case_pdf(case_data: Dict[str, Any]) -> bytes:
-    """
-    Generate a PDF bytes object from the case dictionary.
-    """
-    pdf = EvaluationPDF()
+    # Reduced margins (12mm)
+    pdf = EvaluationPDF(orientation='P', unit='mm', format='A4')
+    pdf.set_margins(12, 12, 12)
     pdf.add_page()
     
-    # Extract data (logic handles both Pydantic dumps and raw dicts)
     title = case_data.get("title", "Caso Sin Título")
     description = case_data.get("description", "")
     content = case_data.get("content", {})
+    skills = case_data.get("evaluation_skills", [])
     
-    # 1. Main Info
+    p_count = case_data.get("participant_count", "-")
+    duration = case_data.get("session_duration", "-")
+    topic = case_data.get("topic", "-")
+    case_objective = content.get("case_objective", "Evaluar el desempeño del equipo.")
+    
+    # --- FICHA TÉCNICA (Antes Protocolo) ---
+    pdf.set_y(pdf.get_y() + 5) 
+    
+    pdf.set_fill_color(245, 245, 245)
+    
+    pdf.set_font('helvetica', 'B', 12)
+    pdf.cell(0, 8, sanitize_text("Ficha Técnica"), new_x="LMARGIN", new_y="NEXT", fill=True)
+    
+    # Inputs Section in Ficha
+    pdf.set_font('helvetica', 'B', 10)
+    pdf.cell(50, 6, sanitize_text("Tema Solicitado:"), border=0)
+    pdf.set_font('helvetica', '', 10)
+    pdf.multi_cell(0, 6, sanitize_text(str(topic)))
+
+    pdf.set_font('helvetica', 'B', 10)
+    pdf.cell(50, 6, sanitize_text("Número de participantes:"), border=0)
+    pdf.set_font('helvetica', '', 10)
+    pdf.cell(0, 6, sanitize_text(str(p_count)), new_x="LMARGIN", new_y="NEXT", border=0)
+    
+    pdf.set_font('helvetica', 'B', 10)
+    pdf.cell(50, 6, sanitize_text("Tiempo de desarrollo:"), border=0)
+    pdf.set_font('helvetica', '', 10)
+    pdf.cell(0, 6, sanitize_text(f"Aproximadamente {duration} minutos"), new_x="LMARGIN", new_y="NEXT", border=0)
+    
+    pdf.ln(2)
+    pdf.set_font('helvetica', 'B', 10)
+    pdf.cell(0, 6, sanitize_text("Objetivo del Caso:"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font('helvetica', '', 10)
+    pdf.multi_cell(0, 5, sanitize_text(case_objective))
+
+    pdf.ln(2)
+    pdf.set_font('helvetica', 'B', 10)
+    pdf.cell(0, 6, sanitize_text("Habilidades a Evaluar:"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font('helvetica', '', 10)
+    # Ensure list items are clean
+    clean_skills = [s.value if hasattr(s, 'value') else str(s) for s in skills] 
+    pdf.multi_cell(0, 5, sanitize_text(", ".join(clean_skills)))
+    
+    pdf.ln(3)
+    pdf.set_font('helvetica', 'B', 10)
+    pdf.cell(0, 6, sanitize_text("Reglas:"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font('helvetica', '', 10)
+    
+    rules = [
+        "Prohibido el uso de celulares o dispositivos externos no autorizados.",
+        "El tiempo es estricto.",
+        "Los participantes no pueden abandonar la sala durante la ejecución.",
+        "Solo se permite comunicación verbal dentro del equipo; toda interacción externa será canalizada por el líder designado."
+    ]
+    
+    for rule in rules:
+        pdf.set_x(pdf.l_margin + 5)
+        pdf.multi_cell(0, 5, sanitize_text(f"- {rule}"))
+        
+    pdf.ln(8)
+
+    # --- TITLE ---
     pdf.set_font('helvetica', 'B', 16)
-    pdf.multi_cell(0, 10, sanitize_text(title), align='C')
+    pdf.multi_cell(0, 10, sanitize_text(f"Caso: {title}"), align='L')
     pdf.ln(5)
 
-    pdf.chapter_title("Descripción del Escenario")
+    # --- CONTEXTO ---
+    pdf.chapter_title("Contexto")
     pdf.chapter_body(description)
     
     if "context" in content:
         ctx = content["context"]
         pdf.add_section_kv("Empresa:", ctx.get("company_name", "-"))
         pdf.add_section_kv("Proyecto:", ctx.get("project_name", "-"))
-        pdf.ln(5)
+        
+        reqs = ctx.get("technical_requirements", [])
+        if reqs:
+            pdf.ln(3)
+            pdf.set_font('helvetica', 'B', 11)
+            pdf.cell(0, 6, sanitize_text("Requerimientos Funcionales Principales:"), new_x="LMARGIN", new_y="NEXT")
+            pdf.set_font('helvetica', '', 10)
+            for r in reqs:
+                pdf.set_x(pdf.l_margin + 5)
+                pdf.multi_cell(0, 5, sanitize_text(f"- {r}"))
+            pdf.ln(5)
 
-    # 1b. Evaluation Skills (New Section)
-    skills = case_data.get("evaluation_skills", [])
-    if skills:
-        pdf.set_font('helvetica', 'B', 11)
-        pdf.cell(0, 6, sanitize_text("Habilidades Evaluadas:"), new_x="LMARGIN", new_y="NEXT")
-        pdf.set_font('helvetica', '', 10)
-        skills_text = ", ".join(skills)
-        pdf.multi_cell(0, 5, sanitize_text(skills_text))
-        pdf.ln(5)
-
-    # 2. Key Roles
-    pdf.chapter_title("Roles de los Participantes")
+    # --- ROLES ---
+    pdf.chapter_title("Fichas de Rol")
     roles = content.get("roles", [])
-    for role in roles:
+    
+    for i, role in enumerate(roles):
+        pdf.set_draw_color(200, 200, 200)
+        pdf.line(pdf.l_margin, pdf.get_y(), pdf.w - pdf.l_margin, pdf.get_y())
+        pdf.ln(3)
+        
         role_name = role.get("role_name", "Rol")
         
-        # Title and Description
         pdf.set_font('helvetica', 'B', 11)
-        pdf.cell(0, 6, sanitize_text(f"- {role_name}"), new_x="LMARGIN", new_y="NEXT")
-        pdf.set_font('helvetica', 'I', 10)
-        pdf.multi_cell(0, 5, sanitize_text(f"  Perfil: {role.get('public_profile', '')}"))
+        pdf.cell(0, 6, sanitize_text(f"{role_name}"), new_x="LMARGIN", new_y="NEXT")
         
+        # Profile
+        pdf.set_font('helvetica', 'I', 10)
+        pdf.multi_cell(0, 5, sanitize_text(f"Perfil: {role.get('public_profile', '')}"))
+        
+        # Activities
+        activities = role.get("activities", [])
+        if activities:
+            pdf.ln(2)
+            pdf.set_font('helvetica', 'B', 10)
+            pdf.cell(0, 5, sanitize_text("Actividades:"), new_x="LMARGIN", new_y="NEXT")
+            pdf.set_font('helvetica', '', 10)
+            for activity in activities:
+                pdf.set_x(pdf.l_margin + 2)
+                pdf.multi_cell(0, 5, sanitize_text(f"- {activity}"))
+
         # Tech Skills
         tech_skills = role.get('tech_skills', [])
         if tech_skills:
-            # Handle potential None or list
             skills_str = ", ".join(tech_skills) if isinstance(tech_skills, list) else str(tech_skills)
-            pdf.set_x(pdf.l_margin + 5) # Indent
+            pdf.ln(2)
+            pdf.set_font('helvetica', 'B', 10)
+            pdf.cell(0, 5, sanitize_text("Habilidades Técnicas:"), new_x="LMARGIN", new_y="NEXT")
             pdf.set_font('helvetica', '', 10)
-            pdf.multi_cell(0, 5, sanitize_text(f"Enfoque Técnico: {skills_str}"))
+            pdf.set_x(pdf.l_margin)
+            pdf.multi_cell(0, 5, sanitize_text(skills_str))
 
-        # Secret Attitude
+        # Private Instruction
         private_instruction = role.get('private_instruction', '')
         if private_instruction:
-            pdf.set_x(pdf.l_margin + 5) # Indent
-            pdf.set_font('helvetica', 'B', 10)
-            pdf.multi_cell(0, 5, sanitize_text(f"Actitud / Instrucción Privada: {private_instruction}"))
+            pdf.ln(2)
+            pdf.set_font('helvetica', 'B', 10) 
+            pdf.cell(0, 6, sanitize_text("Actitud Secreta:"), new_x="LMARGIN", new_y="NEXT")
+            pdf.set_font('helvetica', '', 10)
+            # Just the content, no duplicated label
+            pdf.multi_cell(0, 5, sanitize_text(private_instruction))
 
         pdf.ln(3)
 
-    pdf.ln(2)
+    pdf.ln(5)
 
-    # 3. Timeline / Interventions
-    pdf.chapter_title("Intervenciones Conductuales")
+    # --- TIMELINE ---
+    pdf.chapter_title("Intervenciones")
     timeline = content.get("timeline", [])
     for event in timeline:
         phase = event.get("phase_name", "Fase")
@@ -134,55 +205,43 @@ def generate_case_pdf(case_data: Dict[str, Any]) -> bytes:
         duration = event.get("duration_minutes", "")
         goal = event.get("goal", "")
         script = event.get("communication_message", "")
+        pressure = event.get("pressure_element", "")
         
-        # Header: Phase Name (Duration)
         pdf.set_font('helvetica', 'B', 11)
         header_text = f"{phase} ({duration} min)" if duration else phase
-        pdf.cell(0, 6, sanitize_text(header_text), new_x="LMARGIN", new_y="NEXT", fill=False)
+        pdf.cell(0, 6, sanitize_text(header_text), new_x="LMARGIN", new_y="NEXT")
         
-        # Description
         pdf.set_font('helvetica', '', 10)
         pdf.multi_cell(0, 5, sanitize_text(desc))
         
-        # Goal
         if goal:
             pdf.ln(1)
             pdf.set_font('helvetica', 'I', 10)
             pdf.multi_cell(0, 5, sanitize_text(f"Objetivo: {goal}"))
 
-        # Script
+        if pressure:
+             pdf.ln(1)
+             pdf.set_font('helvetica', '', 9)
+             pdf.multi_cell(0, 5, sanitize_text(f"[Presión: {pressure}]"))
+
         if script:
-            pdf.ln(1)
-            pdf.set_font('courier', '', 10) # Monospace for scripts (courier, not courrier)
-            pdf.multi_cell(0, 5, sanitize_text(f"Guion/Mensaje: \"{script}\""))
+            pdf.ln(2)
+            pdf.set_font('courier', '', 10)
+            pdf.multi_cell(0, 5, sanitize_text(f"> \"{script}\""))
 
-        pdf.ln(4)
+        pdf.ln(5)
 
-    # 4. Evaluation Guide (Renamed)
+    # --- GUIDE ---
     pdf.chapter_title("Puntos de Atención Conductual")
     guide = content.get("evaluation_guide", {})
     
-    pdf.set_font('helvetica', 'B', 11)
-    pdf.cell(0, 6, sanitize_text("Comportamientos a Observar:"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font('helvetica', '', 10)
-    
     for behavior in guide.get("behaviors_to_observe", []):
         pdf.set_x(pdf.l_margin)
         pdf.multi_cell(0, 5, sanitize_text(f"- {behavior}"))
     
     pdf.ln(3)
     
-    key_moments = guide.get("key_moments", [])
-    if key_moments:
-        pdf.set_font('helvetica', 'B', 11)
-        pdf.cell(0, 6, sanitize_text("Momentos Críticos:"), new_x="LMARGIN", new_y="NEXT")
-        pdf.set_font('helvetica', '', 10)
-        
-        for moment in key_moments:
-            pdf.set_x(pdf.l_margin)
-            pdf.multi_cell(0, 5, sanitize_text(f"- {moment}"))
-
-    # Output to buffer
     pdf_buffer = io.BytesIO()
     pdf.output(pdf_buffer)
     pdf_buffer.seek(0)

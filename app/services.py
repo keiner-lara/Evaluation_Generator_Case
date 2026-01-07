@@ -64,7 +64,10 @@ async def generate_case_content(request: CaseGenerationRequest) -> dict:
             "title": validated_case.title,
             "description": validated_case.context.project_description,
             "content": validated_case.model_dump(),
-            "evaluation_skills": request.evaluation_skills  # Include skills for PDF generation
+            "evaluation_skills": request.evaluation_skills,
+            "participant_count": request.participant_count,
+            "session_duration": request.session_duration_minutes,
+            "topic": request.topic or "Tema libre"
         }
 
     except openai.APIError as e:
