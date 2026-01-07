@@ -46,9 +46,9 @@ class EvaluationPDF(FPDF):
         self.ln(2)
 
 def generate_case_pdf(case_data: Dict[str, Any]) -> bytes:
-    # Reduced margins (12mm)
+    # Reduced margins (30mm)
     pdf = EvaluationPDF(orientation='P', unit='mm', format='A4')
-    pdf.set_margins(12, 12, 12)
+    pdf.set_margins(30, 30, 30)
     pdf.add_page()
     
     title = case_data.get("title", "Caso Sin Título")
@@ -68,40 +68,40 @@ def generate_case_pdf(case_data: Dict[str, Any]) -> bytes:
     
     pdf.set_font('helvetica', 'B', 12)
     pdf.cell(0, 8, sanitize_text("Ficha Técnica"), new_x="LMARGIN", new_y="NEXT", fill=True)
-    
-    # 1. Participantes
-    pdf.set_font('helvetica', 'B', 10)
-    pdf.cell(50, 6, sanitize_text("Número de participantes:"), border=0)
-    pdf.set_font('helvetica', '', 10)
-    pdf.cell(0, 6, sanitize_text(f"{p_count} personas"), new_x="LMARGIN", new_y="NEXT", border=0)
-    
-    # 2. Tiempo
-    pdf.set_font('helvetica', 'B', 10)
-    pdf.cell(50, 6, sanitize_text("Tiempo de desarrollo:"), border=0)
-    pdf.set_font('helvetica', '', 10)
-    pdf.cell(0, 6, sanitize_text(f"Aproximadamente {duration} minutos"), new_x="LMARGIN", new_y="NEXT", border=0)
 
-    # 3. Tema
-    pdf.set_font('helvetica', 'B', 10)
-    pdf.cell(50, 6, sanitize_text("Tema Solicitado:"), border=0)
-    pdf.set_font('helvetica', '', 10)
-    pdf.multi_cell(0, 6, sanitize_text(str(topic)))
-    
-    # 4. Objetivo
-    pdf.ln(2)
-    pdf.set_font('helvetica', 'B', 10)
-    pdf.cell(0, 6, sanitize_text("Objetivo del Caso:"), new_x="LMARGIN", new_y="NEXT")
-    pdf.set_font('helvetica', '', 10)
-    pdf.multi_cell(0, 5, sanitize_text(case_objective))
-
-    # 5. Habilidades
-    pdf.ln(2)
+    # 1. Habilidades (FIRST)
     pdf.set_font('helvetica', 'B', 10)
     pdf.cell(0, 6, sanitize_text("Habilidades a Evaluar:"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font('helvetica', '', 10)
     # Ensure list items are clean
     clean_skills = [s.value if hasattr(s, 'value') else str(s) for s in skills] 
     pdf.multi_cell(0, 5, sanitize_text(", ".join(clean_skills)))
+
+    # 2. Participantes
+    pdf.ln(2)
+    pdf.set_font('helvetica', 'B', 10)
+    pdf.cell(50, 6, sanitize_text("Número de participantes:"), border=0)
+    pdf.set_font('helvetica', '', 10)
+    pdf.cell(0, 6, sanitize_text(f"{p_count} personas"), new_x="LMARGIN", new_y="NEXT", border=0)
+    
+    # 3. Tiempo
+    pdf.set_font('helvetica', 'B', 10)
+    pdf.cell(50, 6, sanitize_text("Tiempo de desarrollo:"), border=0)
+    pdf.set_font('helvetica', '', 10)
+    pdf.cell(0, 6, sanitize_text(f"Aproximadamente {duration} minutos"), new_x="LMARGIN", new_y="NEXT", border=0)
+    
+    # 4. Tema
+    pdf.set_font('helvetica', 'B', 10)
+    pdf.cell(50, 6, sanitize_text("Tema Solicitado:"), border=0)
+    pdf.set_font('helvetica', '', 10)
+    pdf.multi_cell(0, 6, sanitize_text(str(topic)))
+    
+    # 5. Objetivo
+    pdf.ln(2)
+    pdf.set_font('helvetica', 'B', 10)
+    pdf.cell(0, 6, sanitize_text("Objetivo del Caso:"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font('helvetica', '', 10)
+    pdf.multi_cell(0, 5, sanitize_text(case_objective))
     
     pdf.ln(3)
     pdf.set_font('helvetica', 'B', 10)
