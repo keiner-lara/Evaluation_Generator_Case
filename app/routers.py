@@ -55,7 +55,10 @@ async def generate_evaluation_case(
             from app.pdf_service import generate_case_pdf
             from fastapi import Response
             
-            pdf_bytes = generate_case_pdf(new_case.model_dump())
+            pdf_data = case_data.copy()
+            pdf_data["id"] = new_case.id
+            
+            pdf_bytes = generate_case_pdf(pdf_data)
             
             # Return PDF Response
             return Response(

@@ -69,28 +69,32 @@ def generate_case_pdf(case_data: Dict[str, Any]) -> bytes:
     pdf.set_font('helvetica', 'B', 12)
     pdf.cell(0, 8, sanitize_text("Ficha Técnica"), new_x="LMARGIN", new_y="NEXT", fill=True)
     
-    # Inputs Section in Ficha
-    pdf.set_font('helvetica', 'B', 10)
-    pdf.cell(50, 6, sanitize_text("Tema Solicitado:"), border=0)
-    pdf.set_font('helvetica', '', 10)
-    pdf.multi_cell(0, 6, sanitize_text(str(topic)))
-
+    # 1. Participantes
     pdf.set_font('helvetica', 'B', 10)
     pdf.cell(50, 6, sanitize_text("Número de participantes:"), border=0)
     pdf.set_font('helvetica', '', 10)
-    pdf.cell(0, 6, sanitize_text(str(p_count)), new_x="LMARGIN", new_y="NEXT", border=0)
+    pdf.cell(0, 6, sanitize_text(f"{p_count} personas"), new_x="LMARGIN", new_y="NEXT", border=0)
     
+    # 2. Tiempo
     pdf.set_font('helvetica', 'B', 10)
     pdf.cell(50, 6, sanitize_text("Tiempo de desarrollo:"), border=0)
     pdf.set_font('helvetica', '', 10)
     pdf.cell(0, 6, sanitize_text(f"Aproximadamente {duration} minutos"), new_x="LMARGIN", new_y="NEXT", border=0)
+
+    # 3. Tema
+    pdf.set_font('helvetica', 'B', 10)
+    pdf.cell(50, 6, sanitize_text("Tema Solicitado:"), border=0)
+    pdf.set_font('helvetica', '', 10)
+    pdf.multi_cell(0, 6, sanitize_text(str(topic)))
     
+    # 4. Objetivo
     pdf.ln(2)
     pdf.set_font('helvetica', 'B', 10)
     pdf.cell(0, 6, sanitize_text("Objetivo del Caso:"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font('helvetica', '', 10)
     pdf.multi_cell(0, 5, sanitize_text(case_objective))
 
+    # 5. Habilidades
     pdf.ln(2)
     pdf.set_font('helvetica', 'B', 10)
     pdf.cell(0, 6, sanitize_text("Habilidades a Evaluar:"), new_x="LMARGIN", new_y="NEXT")

@@ -27,7 +27,7 @@ class RoleProfile(BaseModel):
     role_name: str = Field(description="Nombre del rol (ej: Backend Developer, QA).")
     public_profile: str = Field(description="Perfil breve y descriptivo (1-2 frases).")
     activities: List[str] = Field(description="Lista de responsabilidades y actividades principales del rol en este caso.")
-    behavioral_focus: str = Field(description="Tendencias de comportamiento (ej: analítico, conciliador).")
+    behavioral_focus: Optional[str] = Field(None, description="Tendencias de comportamiento (ej: analítico, conciliador).")
     private_instruction: str = Field(description="Instrucción sutil de comportamiento (SIN prefijos como 'Actitud Secreta').")
     tech_skills: Optional[List[str]] = Field(default=[], description="Habilidades técnicas sugeridas (opcional).")
 
