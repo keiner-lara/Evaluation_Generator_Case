@@ -46,9 +46,10 @@ class EvaluationPDF(FPDF):
         self.ln(2)
 
 def generate_case_pdf(case_data: Dict[str, Any]) -> bytes:
-    # Reduced margins (30mm)
+    # Custom margins: L/R=25mm, T/B=20mm
     pdf = EvaluationPDF(orientation='P', unit='mm', format='A4')
-    pdf.set_margins(30, 30, 30)
+    pdf.set_margins(20, 20, 20)
+    pdf.set_auto_page_break(auto=True, margin=20)
     pdf.add_page()
     
     title = case_data.get("title", "Caso Sin Título")
@@ -61,43 +62,55 @@ def generate_case_pdf(case_data: Dict[str, Any]) -> bytes:
     topic = case_data.get("topic", "-")
     case_objective = content.get("case_objective", "Evaluar el desempeño del equipo.")
     
-    # --- FICHA TÉCNICA (Antes Protocolo) ---
+    # --- PARÁMETROS DEL ESCENARIO ---
     pdf.set_y(pdf.get_y() + 5) 
     
-    pdf.set_fill_color(245, 245, 245)
-    
+    # Subheader style
+    pdf.set_fill_color(240, 240, 245) # Slightly blue-ish gray
     pdf.set_font('helvetica', 'B', 12)
-    pdf.cell(0, 8, sanitize_text("Ficha Técnica"), new_x="LMARGIN", new_y="NEXT", fill=True)
+    pdf.set_text_color(0, 0, 0) # Reset to black for Header
+    pdf.cell(0, 8, sanitize_text("Parámetros del Escenario"), new_x="LMARGIN", new_y="NEXT", fill=True)
+
+    # Helper for blue labels
+    def print_param(label, value, is_multiline=False):
+        pdf.set_text_color(0, 51, 102) # Navy Blue for Label
+        pdf.set_font('helvetica', 'B', 10)
+        pdf.cell(50, 6, sanitize_text(label), border=0)
+        
+        pdf.set_text_color(0, 0, 0) # Black for Value
+        pdf.set_font('helvetica', '', 10)
+        
+        if is_multiline:
+            # Align multiline text to the right of the label (50mm offset)
+            current_y = pdf.get_y()
+            pdf.set_xy(pdf.l_margin + 50, current_y)
+            
+            # Temporary margin change for alignment
+            original_margin = pdf.l_margin
+            pdf.set_left_margin(original_margin + 50)
+            pdf.multi_cell(0, 5, sanitize_text(value))
+            pdf.set_left_margin(original_margin)
+            pdf.set_x(original_margin)
+        else:
+            pdf.cell(0, 6, sanitize_text(str(value)), new_x="LMARGIN", new_y="NEXT", border=0)
 
     # 1. Habilidades (FIRST)
-    pdf.set_font('helvetica', 'B', 10)
-    pdf.cell(0, 6, sanitize_text("Habilidades a Evaluar:"), new_x="LMARGIN", new_y="NEXT")
-    pdf.set_font('helvetica', '', 10)
-    # Ensure list items are clean
     clean_skills = [s.value if hasattr(s, 'value') else str(s) for s in skills] 
-    pdf.multi_cell(0, 5, sanitize_text(", ".join(clean_skills)))
+    print_param("Habilidades a Evaluar:", ", ".join(clean_skills), is_multiline=True)
 
     # 2. Participantes
-    pdf.ln(2)
-    pdf.set_font('helvetica', 'B', 10)
-    pdf.cell(50, 6, sanitize_text("Número de participantes:"), border=0)
-    pdf.set_font('helvetica', '', 10)
-    pdf.cell(0, 6, sanitize_text(f"{p_count} personas"), new_x="LMARGIN", new_y="NEXT", border=0)
+    if not isinstance(skills, list) or len(clean_skills) < 3: pdf.ln(1) # Add breathing room if single line
+    print_param("Número de participantes:", f"{p_count} personas")
     
     # 3. Tiempo
-    pdf.set_font('helvetica', 'B', 10)
-    pdf.cell(50, 6, sanitize_text("Tiempo de desarrollo:"), border=0)
-    pdf.set_font('helvetica', '', 10)
-    pdf.cell(0, 6, sanitize_text(f"Aproximadamente {duration} minutos"), new_x="LMARGIN", new_y="NEXT", border=0)
+    print_param("Tiempo de desarrollo:", f"Aproximadamente {duration} minutos")
     
     # 4. Tema
-    pdf.set_font('helvetica', 'B', 10)
-    pdf.cell(50, 6, sanitize_text("Tema Solicitado:"), border=0)
-    pdf.set_font('helvetica', '', 10)
-    pdf.multi_cell(0, 6, sanitize_text(str(topic)))
+    print_param("Tema:", str(topic), is_multiline=True)
     
-    # 5. Objetivo
+    # 5. Objetivo (Standard Black Label)
     pdf.ln(2)
+    pdf.set_text_color(0, 0, 0) # Reset color
     pdf.set_font('helvetica', 'B', 10)
     pdf.cell(0, 6, sanitize_text("Objetivo del Caso:"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font('helvetica', '', 10)
