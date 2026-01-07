@@ -2,6 +2,7 @@ import json
 import logging
 from pydantic import ValidationError
 import openai
+from string import Template
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.config import settings
@@ -26,7 +27,7 @@ async def generate_case_content(request: CaseGenerationRequest) -> dict:
     )
     
     # Format system prompt with request parameters
-    formatted_system_prompt = SYSTEM_PROMPT.format(
+    formatted_system_prompt = Template(SYSTEM_PROMPT).substitute(
         participant_count=request.participant_count,
         session_duration_minutes=request.session_duration_minutes,
         evaluation_skills=", ".join(request.evaluation_skills)
@@ -62,7 +63,8 @@ async def generate_case_content(request: CaseGenerationRequest) -> dict:
         return {
             "title": validated_case.title,
             "description": validated_case.context.project_description,
-            "content": validated_case.model_dump()
+            "content": validated_case.model_dump(),
+            "evaluation_skills": request.evaluation_skills  # Include skills for PDF generation
         }
 
     except openai.APIError as e:

@@ -13,8 +13,9 @@ class RoleProfile(BaseModel):
 class CaseIntervention(BaseModel):
     phase_name: str = Field(description="Nombre o número de la fase.")
     description: str = Field(description="Breve descripción de la situación o desafío.")
-    communication_message: str = Field(description="Mensaje o comunicado (correo, anuncio) que reciben los participantes.")
-    pressure_element: str = Field(description="Elemento de presión o cambio introducido (ej: nuevo requerimiento, tiempo reducido).")
+    goal: str = Field(default="", description="Objetivo de la fase, qué se busca lograr o provocar en el equipo.")
+    communication_message: str = Field(description="Guion o mensaje textual simulado (cliente, jefe, etc).")
+    pressure_element: str = Field(description="Elemento de presión o cambio introducido.")
     duration_minutes: Optional[int] = Field(None, description="Duración sugerida para esta fase.")
 
 class CaseContext(BaseModel):
@@ -24,8 +25,8 @@ class CaseContext(BaseModel):
     technical_requirements: List[str] = Field(description="Requerimientos técnicos iniciales para el desarrollo.")
 
 class EvaluationGuide(BaseModel):
-    behaviors_to_observe: List[str] = Field(description="Lista de comportamientos clave a observar.")
-    key_moments: List[str] = Field(description="Momentos del caso críticos para la evaluación.")
+    behaviors_to_observe: List[str] = Field(default=[], description="Lista de comportamientos clave a observar.")
+    key_moments: List[str] = Field(default=[], description="Momentos del caso críticos para la evaluación.")
 
 class GeneratedCase(BaseModel):
     title: str = Field(description="Título del caso.")
