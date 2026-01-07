@@ -150,16 +150,18 @@ def generate_case_pdf(case_data: Dict[str, Any]) -> bytes:
         pdf.add_section_kv("Empresa:", ctx.get("company_name", "-"))
         pdf.add_section_kv("Proyecto:", ctx.get("project_name", "-"))
         
-        reqs = ctx.get("technical_requirements", [])
-        if reqs:
-            pdf.ln(3)
-            pdf.set_font('helvetica', 'B', 11)
-            pdf.cell(0, 6, sanitize_text("Requerimientos Funcionales Principales:"), new_x="LMARGIN", new_y="NEXT")
-            pdf.set_font('helvetica', '', 10)
-            for r in reqs:
-                pdf.set_x(pdf.l_margin + 5)
-                pdf.multi_cell(0, 5, sanitize_text(f"- {r}"))
-            pdf.ln(5)
+    # --- REQUERIMIENTOS ---
+    if "context" in content and content["context"].get("technical_requirements"):
+        pdf.chapter_title("Requerimientos Funcionales")
+        pdf.set_font('helvetica', '', 10)
+        reqs = content["context"]["technical_requirements"]
+        for r in reqs:
+            pdf.set_x(pdf.l_margin + 5)
+            # Remove leading hyphen if present (LLM artifact)
+            clean_r = r.lstrip("- ").strip()
+            pdf.multi_cell(0, 5, sanitize_text(f"{clean_r}"))
+            pdf.ln(2)
+        pdf.ln(5)
 
     # --- ROLES ---
     pdf.chapter_title("Fichas de Rol")
