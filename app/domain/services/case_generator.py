@@ -1,90 +1,78 @@
-import json
+# app/domain/services/case_generator.py
+
 import logging
-from pydantic import ValidationError
-import openai
 from string import Template
-from sqlmodel.ext.asyncio.session import AsyncSession
+from pydantic import ValidationError
 
-from app.core.config import settings
-from app.core.exceptions import LLMGenerationError, LLMValidationError
-from app.infra.database.models import EvaluationCase
-from app.domain.services.prompts import SYSTEM_PROMPT
+from app.core.exceptions import LLMValidationError
 from app.domain.models.case_schemas import CaseGenerationRequest, GeneratedCase
+from app.domain.services.prompts import SYSTEM_PROMPT
+from app.domain.interfaces import LLMProvider, CaseRepository
 
-# Configure Logger
 logger = logging.getLogger(__name__)
 
-async def generate_case_content(request: CaseGenerationRequest) -> dict:
-    """
-    Generate the evaluation case content using OpenAI API.
-    Raises:
-        LLMGenerationError: If OpenAI API fails.
-        LLMValidationError: If the output cannot be parsed/validated.
-    """
-    client = openai.AsyncOpenAI(
-        api_key=settings.OPENAI_API_KEY,
-        timeout=settings.OPENAI_TIMEOUT
-    )
+class CaseGenerationService:
+    """Service for generating and persisting evaluation cases using LLM.
     
-    # Format system prompt with request parameters
-    formatted_system_prompt = Template(SYSTEM_PROMPT).substitute(
-        participant_count=request.participant_count,
-        session_duration_minutes=request.session_duration_minutes,
-        evaluation_skills=", ".join(request.evaluation_skills)
-    )
-
-    user_prompt = f"Tema sugerido: {request.topic}" if request.topic else "Tema: Genera un escenario profesional aleatorio y desafiante."
-
-    try:
-        logger.info(f"Generating case for skills: {request.evaluation_skills}")
-        response = await client.chat.completions.create(
-            model=settings.OPENAI_MODEL,
-            messages=[
-                {"role": "system", "content": formatted_system_prompt},
-                {"role": "user", "content": user_prompt}
-            ],
-            response_format={"type": "json_object"}
-        )
+    This service orchestrates the case generation workflow:
+    1. Format prompts with request parameters
+    2. Call LLM provider (agnostic to implementation)
+    3. Validate generated case against domain schema
+    4. Persist case using repository (agnostic to implementation)
+    """
+    
+    def __init__(self, llm_provider: LLMProvider, case_repo: CaseRepository):
+        """Initialize the service with LLM and repository dependencies.
         
-        content = response.choices[0].message.content
-        if not content:
-            logger.error("Received empty response from OpenAI")
-            raise LLMGenerationError("Received empty response from LLM provider.")
-            
-        try:
-            parsed_content = json.loads(content)
-            # Validate against the Pydantic schema
-            validated_case = GeneratedCase.model_validate(parsed_content)
-        except (json.JSONDecodeError, ValidationError) as ve:
-            logger.error(f"Failed to parse LLM output: {ve}", exc_info=True)
-            raise LLMValidationError(f"LLM output did not match expected schema: {ve}")
+        Args:
+            llm_provider: LLM provider implementation (agnostic interface)
+            case_repo: Case repository implementation (agnostic interface)
+        """
+        self.llm = llm_provider
+        self.repo = case_repo
 
-        # Map to EvaluationCase structure
-        return {
+    async def generate_and_save(self, request: CaseGenerationRequest) -> dict:
+        """Generate a case using LLM and save it to the repository.
+        
+        Args:
+            request: Case generation request with parameters
+            
+        Returns:
+            Dictionary containing case ID and content
+            
+        Raises:
+            LLMValidationError: If generated case fails domain validation
+        """
+        # Format system prompt with request parameters
+        formatted_system_prompt = Template(SYSTEM_PROMPT).substitute(
+            participant_count=request.participant_count,
+            session_duration_minutes=request.session_duration_minutes,
+            evaluation_skills=", ".join(request.evaluation_skills)
+        )
+        user_prompt = f"Tema sugerido: {request.topic}" if request.topic else "Tema: Genera un escenario profesional aleatorio."
+
+        # Call LLM (provider-agnostic)
+        logger.info(f"Generating case for skills: {request.evaluation_skills}")
+        raw_json = await self.llm.generate(user_prompt, formatted_system_prompt)
+
+        # Validate generated case against domain schema
+        try:
+            validated_case = GeneratedCase.model_validate(raw_json)
+        except ValidationError as ve:
+            logger.error(f"Failed to parse LLM output: {ve}")
+            raise LLMValidationError(f"Structure validation failed: {ve}")
+
+        # Prepare case content for persistence
+        case_content = {
             "title": validated_case.title,
             "description": validated_case.context.project_description,
-            "content": validated_case.model_dump(),
-            "evaluation_skills": request.evaluation_skills,
-            "participant_count": request.participant_count,
-            "session_duration": request.session_duration_minutes,
-            "topic": request.topic or "Tema libre"
+            "content": validated_case.model_dump()
         }
 
-    except openai.APIError as e:
-        logger.error(f"OpenAI API Error: {e}", exc_info=True)
-        raise LLMGenerationError(f"LLM Provider Error: {e}")
-    except (LLMGenerationError, LLMValidationError):
-        raise
-    except Exception as e:
-        logger.error(f"Unexpected error in generation service: {e}", exc_info=True)
-        raise LLMGenerationError(f"Unexpected error during case generation: {e}")
-
-async def save_case(session: AsyncSession, case_data: dict) -> EvaluationCase:
-    """
-    Persist the generated case into the database.
-    """
-    db_case = EvaluationCase(**case_data)
-    session.add(db_case)
-    await session.commit()
-    await session.refresh(db_case)
-    return db_case
+        # Save case (repository-agnostic)
+        new_case = await self.repo.save(case_content)
+        
+        return {
+            "id": new_case.id,
+            **case_content
+        }
