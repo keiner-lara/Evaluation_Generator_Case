@@ -1,62 +1,57 @@
 # Arquitectura del Proyecto (Belabs AI Case Generator)
 
-Este proyecto sigue una **Arquitectura Modular por Capas** (Domain-Driven Design simplificado).
-El objetivo es que múltiples desarrolladores puedan trabajar en funcionalidades paralelas (RAG, PDF, Endpoints) sin generar conflictos de código.
+Este proyecto sigue una **Arquitectura Modular por Capas** basada en principios de **Clean Architecture** e **Inversión de Dependencias**.
 
-## 🔄 Guía de Migración de Archivos (Sprint 1 -> Sprint 2)
+El objetivo es desacoplar completamente la Lógica de Negocio (Domain) de las herramientas externas (OpenAI, SQLModel, FPDF), permitiendo cambiar de librerías o bases de datos sin romper el núcleo de la aplicación.
 
-Para facilitar la transición, aquí tienes el mapeo de dónde quedaron los archivos originales y por qué cambiaron de nombre.
+## 🔄 Guía de Migración de Archivos
+
+Para facilitar la transición, aquí tienes el mapeo de los cambios principales.
 
 | Archivo Antiguo | Nueva Ubicación | Razón del Cambio |
 | :--- | :--- | :--- |
-| `app/routers.py` | **`app/api/v1/endpoints/generation.py`** | Ahora los endpoints están separados por funcionalidad. El archivo original mezclaba generación con orquestación. El enrutador principal ahora es `api/v1/router.py`. |
-| `app/services.py` | **`app/domain/services/case_generator.py`** | "Services" era muy genérico. Ahora el nombre refleja que contiene **lógica de negocio específica** para generar casos con OpenAI. |
-| `app/schemas.py` | **`app/domain/models/case_schemas.py`** | "Schemas" es ambiguo. Ahora vive en el **Dominio** porque define la estructura de datos pura (Pydantic) que usa el negocio. |
-| `app/models.py` | **`app/infra/database/models.py`** | Estos son modelos **SQL** (tablas). Pertenecen a la **Infraestructura** de base de datos, no al dominio lógico. |
-| `app/database.py` | **`app/infra/database/session.py`** | Este archivo solo maneja la conexión y sesión, no "toda la base de datos". El nombre `session` es más preciso. |
-| `app/pdf_service.py` | **`app/infra/pdf/fpdf_service.py`** | Se movió a Infra porque `fpdf2` es un detalle técnico. Si mañana usamos otra librería, crearemos otro archivo aquí sin romper el dominio. |
-| `app/prompts.py` | **`app/domain/services/prompts.py`** | Los prompts son reglas de negocio, por eso viven en el Dominio junto a los servicios. |
-| `app/config.py` | **`app/core/config.py`** | Configuraciones transversales movidas al núcleo (Core) de la app. |
+| `app/routers.py` | **`app/api/v1/endpoints/generation.py`** | Los endpoints ahora inyectan dependencias y orquestan el flujo. |
+| `app/services.py` | **`app/domain/services/case_generator.py`** | Lógica de negocio pura. **Ya no importa OpenAI directamente**. |
+| `app/schemas.py` | **`app/domain/models/case_schemas.py`** | Estructuras de datos (Pydantic) del negocio. |
+| `app/models.py` | **`app/infra/database/models.py`** | Modelos SQL (Tablas) exclusivos de Infraestructura. |
+| `app/pdf_service.py` | **`app/infra/pdf/fpdf_service.py`** | Implementación concreta de la librería de PDF. |
+| `(Nuevo)` | **`app/domain/interfaces.py`** | **Contratos (Protocolos)** que definen qué necesita el dominio. |
+| `(Nuevo)` | **`app/infra/external/openai_provider.py`** | Implementación concreta que habla con la API de OpenAI. |
 
-> **Nota:** `app/main.py` se mantiene en la raíz de `app/` como punto de entrada.
+---
 
-## 🗺️ Mapa de Navegación
+## 🗺️ Mapa de Navegación y Responsabilidades
 
-El código vive dentro de `app/` y se divide en 3 capas principales:
+### 1. 🌐 API (`app/api/`) - "El Enchufe"
+**Responsabilidad:** Entrada y Salida HTTP.
+*   **Función Clave:** Realiza la **Inyección de Dependencias**. Conecta las implementaciones de `infra` con los servicios de `domain`.
+*   **Regla:** Aquí NO va lógica de negocio. Solo validación de entrada y formateo de respuesta.
 
-### 1. 🌐 API (`app/api/`)
-**Responsabilidad:** Recibir peticiones HTTP, validar entradas y devolver respuestas.
-*   **Quién trabaja aquí:** Samuel (Ajuste de endpoints), Keiner (Nuevos endpoints de carga).
-*   **Regla:** Aquí NO va lógica de negocio. Solo se llama a la capa `domain`.
+### 2. 🧠 DOMAIN (`app/domain/`) - "El Núcleo"
+**Responsabilidad:** Reglas de negocio agnósticas.
+*   **`interfaces.py`:** Define los contratos (`LLMProvider`, `CaseRepository`, `PDFGenerator`). Dice *qué* se necesita, no *cómo* se hace.
+*   **`services/`**: Lógica que usa las interfaces.
+    *   Ejemplo: `case_generator.py` llama a `self.llm.generate()`. No sabe si es GPT-4 o Llama 3.
+*   **Regla de Oro:** **PROHIBIDO importar librerías externas** (como `openai`, `sqlmodel`, `fpdf`) dentro de esta capa.
 
-### 2. 🧠 DOMAIN (`app/domain/`)
-**Responsabilidad:** El "Cerebro" de la aplicación. Lógica de negocio, reglas y orquestación.
-*   **`models/`**: Esquemas de datos (Pydantic). Aquí definimos qué estructura tiene un "Caso" o un "Documento".
-*   **`services/`**: Donde ocurre la magia.
-    *   `case_generator.py`: Lógica de OpenAI.
-    *   `rag_workflow.py`: (Carlos) Lógica para convertir texto a embeddings y armar el prompt.
-    *   `pdf_generator.py`: (Diego) Lógica que decide qué contenido va al PDF.
-*   **Regla:** Esta capa NO debe saber si usamos Postgres o MySQL, ni si usamos FPDF2 o ReportLab. Solo define "qué" se hace.
-
-### 3. 🔌 INFRA (`app/infra/`)
-**Responsabilidad:** Herramientas técnicas, bases de datos y librerías externas.
-*   **`database/`**: Modelos SQL (Tablas) y conexión. (Keiner: Aquí va pgvector).
-*   **`pdf/`**: Implementación dura de la librería de PDF (fpdf2).
-*   **`external/`**: Clientes de OpenAI, Azure, etc.
+### 3. 🔌 INFRA (`app/infra/`) - "Los Obreros"
+**Responsabilidad:** Implementar los detalles técnicos sucios.
+*   **`database/`**: Implementa `CaseRepository` usando SQLModel/Postgres.
+*   **`external/`**: Implementa `LLMProvider` usando el cliente de OpenAI.
+*   **`pdf/`**: Implementa `PDFGenerator` usando FPDF2.
 
 ---
 
 ## 👷 Guía de Trabajo por Tarea (Sprint 2)
 
 ### 📄 Tarea: Generación de PDF (Diego & Samuel)
-1.  **Diego:** Trabaja en `app/infra/pdf/fpdf_service.py` para diseñar el layout visual.
-2.  **Diego:** Expón la función en `app/domain/services/pdf_generator.py` (aunque sea un wrapper simple por ahora).
-3.  **Samuel:** Ve a `app/api/v1/endpoints/generation.py` e importa el servicio de dominio para devolver el PDF.
+1.  **Diego (Infra):** Trabaja en `app/infra/pdf/fpdf_service.py`. Asegúrate de cumplir con la interfaz `PDFGenerator` definida en Dominio.
+2.  **Samuel (API):** En `app/api/v1/endpoints/generation.py`, inyecta la dependencia `FPDFService` en el endpoint.
 
 ### 🤖 Tarea: RAG y Embeddings (Carlos & Keiner)
-1.  **Keiner:** Define la tabla con vectores en `app/infra/database/models.py`.
-2.  **Carlos:** Crea el cliente de embeddings en `app/infra/external/openai_client.py`.
-3.  **Carlos:** Escribe la lógica de flujo (Ingesta -> Chunking -> Embedding) en `app/domain/services/rag_workflow.py`.
+1.  **Carlos (Domain):** Define la interfaz `EmbeddingProvider` en `interfaces.py`.
+2.  **Carlos (Infra):** Implementa esa interfaz en `app/infra/external/openai_provider.py` (o uno nuevo).
+3.  **Keiner (Infra):** Modifica `app/infra/database/models.py` para agregar soporte `pgvector`.
 
 ---
 
