@@ -2,8 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from contextlib import asynccontextmanager
-from app.routers import router
-from app.database import engine
+from app.api.v1.router import api_router
+from app.infra.database.session import engine
 from sqlmodel import SQLModel
 
 import logging
@@ -40,7 +40,7 @@ app.add_middleware(
     allow_headers=["*"],  # Allows all headers
 )
 
-app.include_router(router, prefix="/api/v1", tags=["Evaluation Cases"])
+app.include_router(api_router, prefix="/api/v1")
 
 @app.get("/", include_in_schema=False)
 async def root():
