@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database with pre-installed pgvector
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: belabs_db
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=belabs_cases
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # Healthcheck to ensure DB is ready before starting the App
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 1G  # Memory limit to avoid overwhelming PC
+
+  # FastAPI Application
+  app:
+    build: .
+    container_name: belabs_backend
+    # Mount volumes for Hot-Reload (code changes in VSCode update in Docker)
+    volumes:
+      - ./app:/code/app
+      - ./tests:/code/tests
+      - ./.env:/code/.env
+    ports:
+      - "8000:8000"
+    # Environment variables connecting to internal DB in Docker
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/belabs_cases
+      # OpenAI Key will be read from the local .env file
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+# Persistent volume to avoid losing data when turning off the container
+volumes:
+  postgres_data:
