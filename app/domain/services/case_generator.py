@@ -5,11 +5,11 @@ import openai
 from string import Template
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.config import settings
-from app.exceptions import LLMGenerationError, LLMValidationError
-from app.models import EvaluationCase
-from app.prompts import SYSTEM_PROMPT
-from app.schemas import CaseGenerationRequest, GeneratedCase
+from app.core.config import settings
+from app.core.exceptions import LLMGenerationError, LLMValidationError
+from app.infra.database.models import EvaluationCase
+from app.domain.services.prompts import SYSTEM_PROMPT
+from app.domain.models.case_schemas import CaseGenerationRequest, GeneratedCase
 
 # Configure Logger
 logger = logging.getLogger(__name__)

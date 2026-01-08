@@ -1,13 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel.ext.asyncio.session import AsyncSession
-from app.models import EvaluationCase
-from app.schemas import CaseGenerationRequest
-from app.services import generate_case_content, save_case
-from app.database import get_session
+from app.infra.database.models import EvaluationCase
+from app.domain.models.case_schemas import CaseGenerationRequest
+from app.domain.services.case_generator import generate_case_content, save_case
+from app.infra.database.session import get_session
 
 import logging
 
-from app.exceptions import LLMGenerationError, LLMValidationError
+from app.core.exceptions import LLMGenerationError, LLMValidationError
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -52,7 +52,7 @@ async def generate_evaluation_case(
         
         # 3. Generate PDF
         try:
-            from app.pdf_service import generate_case_pdf
+            from app.infra.pdf.fpdf_service import generate_case_pdf
             from fastapi import Response
             
             pdf_data = case_data.copy()
