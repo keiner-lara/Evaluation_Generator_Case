@@ -13,7 +13,6 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    # Healthcheck to ensure DB is ready before starting the App
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -22,23 +21,19 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G  # Memory limit to avoid overwhelming PC
+          memory: 1G
 
   # FastAPI Application
   app:
     build: .
     container_name: belabs_backend
-    # Mount volumes for Hot-Reload (code changes in VSCode update in Docker)
+    # CAMBIO AQUÍ: Mapeamos la raíz (.) a /code para que vea TODO
     volumes:
-      - ./app:/code/app
-      - ./tests:/code/tests
-      - ./.env:/code/.env
+      - .:/code
     ports:
       - "8000:8000"
-    # Environment variables connecting to internal DB in Docker
     environment:
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/belabs_cases
-      # OpenAI Key will be read from the local .env file
     env_file:
       - .env
     depends_on:
